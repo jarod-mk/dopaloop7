@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="푸시업과 청소를 함께 기록하는 습관 앱">
+<meta name="application-name" content="DopaLoop">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DopaLoop">
+<meta name="theme-color" content="#D85A30">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.png" sizes="192x192">
+<title>DopaLoop</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --r:#D85A30;--g:#1D9E75;--a:#BA7517;
+  --bg:#F8F7F5;--bg2:#EFEDE9;--bg3:#fff;
+  --bd:#00000018;--bd2:#00000030;
+  --tx:#1a1a18;--tx2:#6b6b68;--tx3:#9b9b98;
+  --rad:14px;--rad2:9px;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#141412;--bg2:#1e1e1b;--bg3:#242420;
+  --bd:#ffffff18;--bd2:#ffffff28;
+  --tx:#e8e6e0;--tx2:#8a8a84;--tx3:#5a5a56;
+}}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx)}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--bg)}
+
+/* NAV */
+.nav{padding:max(14px,env(safe-area-inset-top)) 16px 10px;border-bottom:0.5px solid var(--bd);background:var(--bg3);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--r),var(--g));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-date{font-size:12px;color:var(--tx2)}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden}
+.screen.on{display:flex}
+
+/* SCROLL AREA */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 24px;display:flex;flex-direction:column;gap:11px}
+
+/* CARD */
+.card{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:15px;flex-shrink:0}
+.card-lbl{font-size:11px;color:var(--tx2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:9px}
+
+/* GAUGE */
+.gauge-pct{font-size:32px;font-weight:800;color:var(--tx)}
+.gauge-msg{font-size:12px;color:var(--tx2);margin-left:8px}
+.track{height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:7px 0 4px}
+.fill-both{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--r),var(--g));transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+.fill-r{height:100%;border-radius:99px;background:var(--r);transition:width .4s ease}
+.fill-g{height:100%;border-radius:99px;background:var(--g);transition:width .4s ease}
+.fill-b{height:100%;border-radius:99px;background:#2F7DD3;transition:width .4s ease}
+.gauge-hint{font-size:11px;color:var(--tx3)}
+
+/* DUAL */
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.d3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.mc{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:14px}
+.mc-ico{font-size:22px;margin-bottom:5px}
+.mc-num{font-size:24px;font-weight:800;color:var(--tx)}
+.mc-gl{font-size:11px;color:var(--tx2);margin-top:2px}
+
+/* RECORD BTN */
+.rec-btn{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:15px 16px;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-family:inherit;transition:background .15s;text-align:left;flex-shrink:0;-webkit-user-select:none;user-select:none}
+.rec-btn:active{background:var(--bg2)}
+.rec-badge{width:42px;height:42px;border-radius:var(--rad2);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.rec-title{font-size:15px;font-weight:700;color:var(--tx)}
+.rec-sub{font-size:12px;color:var(--tx2);margin-top:1px}
+
+/* STREAK */
+.str-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.sc{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:12px;text-align:center}
+.sc-ico{font-size:20px;margin-bottom:4px}
+.sc-v{font-size:22px;font-weight:800;color:var(--tx)}
+.sc-l{font-size:10px;color:var(--tx2);margin-top:1px}
+
+/* LOG */
+.sec-lbl{font-size:12px;font-weight:700;color:var(--tx2);padding:0 2px}
+.log-item{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad2)}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-right:9px}
+.log-t{font-size:13px;color:var(--tx)}
+.log-time{font-size:11px;color:var(--tx3)}
+.empty{text-align:center;padding:24px;color:var(--tx3);font-size:13px;line-height:1.6}
+
+/* RECORD SCREEN */
+.rs-hd{padding:14px 16px 8px;background:var(--bg3);border-bottom:0.5px solid var(--bd);flex-shrink:0}
+.rs-t{font-size:18px;font-weight:800;color:var(--tx)}
+.rs-s{font-size:13px;color:var(--tx2);margin-top:2px}
+.rs-sec{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:15px}
+.rs-sh{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:12px}
+.p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.p-btn{padding:11px 4px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;font-family:inherit;font-size:15px;font-weight:700;color:var(--tx);cursor:pointer;transition:all .15s;-webkit-user-select:none;user-select:none}
+.p-btn:active{background:var(--bg2);transform:scale(.96)}
+.p-btn.sel{background:#D85A3015;border-color:var(--r);color:var(--r)}
+.z-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.z-btn{padding:11px 8px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;font-family:inherit;font-size:13px;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;-webkit-user-select:none;user-select:none}
+.z-btn:active{background:var(--bg2);transform:scale(.97)}
+.z-btn.sel{background:#1D9E7515;border-color:var(--g);color:#0F6E56}
+.e-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sub-lbl{font-size:11px;color:var(--tx3);margin-top:7px}
+.note-input{width:100%;padding:11px 13px;border-radius:var(--rad2);border:0.5px solid var(--bd2);background:var(--bg2);font-family:inherit;font-size:14px;color:var(--tx);margin-top:9px}
+.cta{width:100%;padding:15px;border:none;border-radius:var(--rad);font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:all .15s;color:#fff;-webkit-user-select:none;user-select:none}
+.cta:active{transform:scale(.98);opacity:.9}
+.cta:disabled{opacity:.35;cursor:not-allowed}
+.cta-r{background:var(--r)}
+.cta-g{background:var(--g)}
+.cta-a{background:var(--a)}
+
+/* DONE */
+.done-wrap{display:none;flex:1;align-items:center;justify-content:center;background:var(--bg3);flex-direction:column;gap:14px;text-align:center;padding:32px 24px;overflow:hidden}
+.done-wrap.on{display:flex}
+.done-emo{font-size:64px;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.done-t{font-size:24px;font-weight:800;color:var(--tx)}
+.done-s{font-size:14px;color:var(--tx2);line-height:1.65;max-width:240px}
+.done-stats{display:flex;gap:24px}
+.ds{text-align:center}
+.ds-n{font-size:26px;font-weight:800;color:var(--tx)}
+.ds-l{font-size:11px;color:var(--tx2);margin-top:1px}
+.done-close{padding:13px 36px;border:0.5px solid var(--bd2);border-radius:var(--rad);background:none;font-family:inherit;font-size:15px;color:var(--tx);cursor:pointer;margin-top:4px}
+
+/* STATS */
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:72px}
+.b-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.b-wrap{flex:1;width:100%;display:flex;align-items:flex-end}
+.bar-r{width:100%;border-radius:3px 3px 0 0;background:var(--r)}
+.b-day{font-size:9px;color:var(--tx3)}
+.hm-wrap{display:flex;flex-wrap:wrap;gap:3px}
+.hc{width:22px;height:22px;border-radius:3px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--tx3)}
+.hc.h1{background:#1D9E7330;color:#1D9E75}
+.hc.h2{background:#1D9E7360;color:#0F6E56}
+.hc.h3{background:#1D9E75;color:#fff}
+.stat4{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.s4{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:14px}
+.s4-l{font-size:11px;color:var(--tx2);margin-bottom:3px}
+.s4-v{font-size:22px;font-weight:800;color:var(--tx)}
+.cal-card{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-title{font-size:18px;font-weight:800;color:var(--tx)}
+.cal-nav{display:flex;gap:6px}
+.cal-nav button{width:34px;height:32px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;color:var(--tx);font-family:inherit;font-size:18px;cursor:pointer}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.cal-week div{font-size:10px;color:var(--tx3);text-align:center;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-day{min-height:54px;border:0.5px solid var(--bd);border-radius:var(--rad2);background:var(--bg);padding:5px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.cal-day.out{opacity:.35}
+.cal-day.today{border-color:var(--r)}
+.cal-day.sel{outline:2px solid var(--r);outline-offset:0}
+.cal-day.full{background:#BA751710}
+.cal-num{font-size:12px;font-weight:800;color:var(--tx)}
+.cal-marks{display:flex;gap:3px;justify-content:center}
+.m{width:7px;height:7px;border-radius:50%;background:var(--bd2)}
+.m.p.done{background:var(--r)}.m.p.part{background:#D85A3070}
+.m.c.done{background:var(--g)}.m.c.part{background:#1D9E7570}
+.m.e.done{background:#2F7DD3}.m.e.part{background:#2F7DD370}
+.month-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.day-detail{display:flex;flex-direction:column;gap:9px}
+.detail-title{font-size:17px;font-weight:800;color:var(--tx)}
+.detail-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border-radius:var(--rad2);padding:10px 12px;font-size:13px}
+.detail-k{color:var(--tx2)}.detail-v{font-weight:800;color:var(--tx)}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.detail-actions button{padding:10px 6px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;color:var(--tx);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.profit-note{font-size:11px;color:var(--tx2);font-weight:700}
+.profit-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.profit-day{min-height:92px;border:0.5px solid var(--bd);border-radius:var(--rad2);background:var(--bg);padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;text-align:left;overflow:hidden}
+.profit-day.out{opacity:.35}
+.profit-day.today{border-color:var(--r)}
+.profit-day.sel{outline:2px solid var(--r);outline-offset:0}
+.profit-day.gain{background:#D85A300D;border-color:#D85A3060}
+.profit-day.loss{background:#2F7DD30D;border-color:#2F7DD360}
+.profit-top{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.profit-num{font-size:12px;font-weight:800;color:var(--tx)}
+.profit-amt{font-size:11px;font-weight:900;line-height:1.15;word-break:break-all}
+.profit-amt.gain{color:var(--r)}
+.profit-amt.loss{color:#2F7DD3}
+.profit-memo{font-size:10px;line-height:1.25;color:var(--tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.profit-editor{display:flex;flex-direction:column;gap:9px}
+.profit-editor input,.profit-editor textarea{width:100%;padding:11px 13px;border-radius:var(--rad2);border:0.5px solid var(--bd2);background:var(--bg2);font-family:inherit;font-size:14px;color:var(--tx)}
+.profit-editor textarea{resize:none;line-height:1.35}
+.profit-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.profit-actions button{padding:11px 8px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;color:var(--tx);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.profit-actions .save{background:var(--r);border-color:var(--r);color:#fff}
+
+/* REMINDER */
+.rm-item{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
+.rm-time{font-size:21px;font-weight:800;color:var(--tx)}
+.rm-lbl{font-size:11px;color:var(--tx2);margin-top:1px}
+.tgl{width:44px;height:26px;border-radius:99px;border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.tgl.on{background:var(--g)}
+.tgl.off{background:var(--bg2);border:0.5px solid var(--bd2)}
+.tgl::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;transition:left .2s}
+.tgl.on::after{left:21px}
+.tgl.off::after{left:3px}
+.add-rm{width:100%;padding:12px;border:0.5px dashed var(--bd2);border-radius:var(--rad);background:none;font-family:inherit;font-size:14px;color:var(--tx2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.add-rm:active{background:var(--bg2)}
+.nf-card{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:15px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.nf-card:active{background:var(--bg2)}
+.nf-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.nf-app{font-size:12px;color:var(--tx2);font-weight:700}
+.nf-time{font-size:11px;color:var(--tx3)}
+.nf-title{font-size:14px;font-weight:700;color:var(--tx);margin-bottom:3px}
+.nf-body{font-size:13px;color:var(--tx2);line-height:1.5}
+.nf-acts{display:flex;gap:8px;margin-top:11px}
+.nf-act{flex:1;padding:8px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;font-family:inherit;font-size:13px;color:var(--tx);cursor:pointer}
+.nf-act.pri{background:var(--r);border-color:var(--r);color:#fff;font-weight:700}
+.push-status{font-size:13px;color:var(--tx2);line-height:1.45;margin-bottom:11px}
+.push-actions{display:flex;gap:8px}
+.push-actions .nf-act:disabled{opacity:.4;cursor:not-allowed}
+
+/* ONBOARDING */
+.ob-prog{display:flex;gap:5px;padding:16px 20px 0;flex-shrink:0}
+.ob-ps{height:4px;flex:1;border-radius:99px;background:var(--bd2);transition:background .3s}
+.ob-ps.done{background:var(--r)}
+.ob-ps.cur{background:var(--r);opacity:.5}
+.ob-back{padding:10px 20px 0;display:flex;align-items:center;gap:5px;background:none;border:none;font-family:inherit;font-size:14px;color:var(--tx2);cursor:pointer;width:fit-content;flex-shrink:0}
+.ob-body{padding:20px 20px 0;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:16px}
+.ob-tag{font-size:11px;letter-spacing:.1em;color:var(--r);font-weight:700;text-transform:uppercase}
+.ob-h{font-size:24px;font-weight:800;color:var(--tx);line-height:1.3}
+.ob-s{font-size:14px;color:var(--tx2);line-height:1.65;margin-top:-8px}
+.ob-foot{padding:16px 20px max(24px,var(--safe-bottom));flex-shrink:0}
+.opt-list{display:flex;flex-direction:column;gap:8px}
+.opt{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:13px 15px;cursor:pointer;display:flex;align-items:center;gap:11px;transition:all .15s;-webkit-user-select:none;user-select:none}
+.opt:active{background:var(--bg2)}
+.opt.sel-r{border-color:var(--r);background:#D85A3010}
+.opt.sel-g{border-color:var(--g);background:#1D9E7510}
+.opt-ico{width:40px;height:40px;border-radius:var(--rad2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.opt-ico-r{background:#D85A3015}
+.opt-ico-g{background:#1D9E7515}
+.opt-m{font-size:15px;font-weight:700;color:var(--tx)}
+.opt-s{font-size:12px;color:var(--tx2);margin-top:1px}
+.opt-ck{margin-left:auto;width:22px;height:22px;border-radius:50%;border:0.5px solid var(--bd2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700}
+.opt.sel-r .opt-ck,.opt.sel-g .opt-ck{color:#fff}
+.opt.sel-r .opt-ck{background:var(--r);border-color:var(--r)}
+.opt.sel-g .opt-ck{background:var(--g);border-color:var(--g)}
+.sl-box{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);padding:15px}
+.sl-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sl-lbl{font-size:13px;color:var(--tx2)}
+.sl-num{font-size:24px;font-weight:800;color:var(--tx)}
+.sl-u{font-size:13px;color:var(--tx2);margin-left:2px}
+.sl-desc{font-size:12px;color:var(--tx3);margin-top:8px}
+.chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{padding:11px 8px;border:0.5px solid var(--bd2);border-radius:var(--rad2);background:none;font-family:inherit;font-size:13px;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;-webkit-user-select:none;user-select:none}
+.chip:active{background:var(--bg2)}
+.chip.on{border-color:var(--g);background:#1D9E7510;color:#0F6E56;font-weight:700}
+.sum-box{background:var(--bg3);border:0.5px solid var(--bd);border-radius:var(--rad);overflow:hidden}
+.sum-row{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;border-bottom:0.5px solid var(--bd);font-size:14px}
+.sum-row:last-child{border-bottom:none}
+.sum-k{color:var(--tx2)}
+.sum-v{font-weight:700;color:var(--tx)}
+.wl-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;gap:16px;text-align:center;overflow-y:auto}
+.wl-title{font-size:26px;font-weight:800;color:var(--tx);line-height:1.25}
+.wl-desc{font-size:15px;color:var(--tx2);line-height:1.65;max-width:280px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pill{padding:5px 12px;border-radius:99px;font-size:12px;border:0.5px solid var(--bd2);color:var(--tx2);font-weight:600}
+.fin-badge{width:80px;height:80px;border-radius:50%;background:#BA751715;display:flex;align-items:center;justify-content:center;font-size:38px}
+input[type=range]{width:100%;accent-color:var(--r);height:4px}
+
+/* TABS */
+.tabs{display:flex;border-top:0.5px solid var(--bd);background:var(--bg3);padding-bottom:max(8px,var(--safe-bottom));flex-shrink:0}
+.tb{flex:1;padding:9px 4px 7px;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tx3);font-size:10px;font-family:inherit;transition:color .15s;-webkit-user-select:none;user-select:none}
+.tb .ico{font-size:22px;line-height:1}
+.tb.on{color:var(--r)}
+
+/* 설치 배너 */
+.install-banner{background:var(--r);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.install-banner p{font-size:13px;font-weight:700;line-height:1.35;min-width:0}
+.install-banner small{display:block;font-size:11px;font-weight:500;line-height:1.35;opacity:.92;margin-top:2px}
+.install-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.install-banner button{padding:7px 13px;border:2px solid rgba(255,255,255,.8);border-radius:20px;background:none;color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.install-banner button.ghost{width:30px;height:30px;padding:0;border-color:rgba(255,255,255,.45);border-radius:50%;font-size:17px;line-height:1}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- 설치 배너 (처음 방문 시) -->
+<div class="install-banner" id="install-banner" style="display:none">
+  <p><span id="install-title">홈 화면에 앱으로 추가하세요!</span><small id="install-hint">설치하면 앱처럼 바로 열 수 있어요.</small></p>
+  <div class="install-actions">
+    <button id="install-btn" type="button">설치</button>
+    <button id="install-close" class="ghost" type="button" aria-label="설치 안내 닫기">&times;</button>
+  </div>
+</div>
+
+<!-- WELCOME -->
+<div class="screen on" id="pg-ob0">
+  <div class="wl-body">
+    <img src="icon-192.png" width="100" height="100" style="border-radius:24px" alt="DopaLoop 아이콘">
+    <div class="wl-title">DopaLoop에<br>오신 걸 환영해요 👋</div>
+    <div class="wl-desc">푸시업과 공간 정리, 두 가지를 한 번에. 작게 시작해서 매일 도파민을 충전해요.</div>
+    <div class="pills">
+      <span class="pill">💪 푸시업 기록</span>
+      <span class="pill">🧹 청소 기록</span>
+      <span class="pill">⚡ 도파민 게이지</span>
+      <span class="pill">🏆 콤보 스트릭</span>
+    </div>
+  </div>
+  <div class="ob-foot"><button class="cta cta-r" onclick="go('pg-ob1')">시작하기 →</button></div>
+</div>
+
+<!-- OB1 -->
+<div class="screen" id="pg-ob1">
+  <div class="ob-prog"><div class="ob-ps cur"></div><div class="ob-ps"></div><div class="ob-ps"></div></div>
+  <div class="ob-body">
+    <div><div class="ob-tag">Step 1 / 3</div><div class="ob-h">푸시업 지금<br>몇 개까지 돼요?</div><div class="ob-s">낮게 시작할수록 오래 갑니다.</div></div>
+    <div class="opt-list" id="lv-opts">
+      <div class="opt" onclick="pickLv(this,10)"><div class="opt-ico opt-ico-r">🤷</div><div><div class="opt-m">잘 모르겠어요</div><div class="opt-s">목표 10개 / 일</div></div><div class="opt-ck">✓</div></div>
+      <div class="opt" onclick="pickLv(this,30)"><div class="opt-ico opt-ico-r">💪</div><div><div class="opt-m">10개 내외</div><div class="opt-s">목표 30개 / 일</div></div><div class="opt-ck">✓</div></div>
+      <div class="opt" onclick="pickLv(this,50)"><div class="opt-ico opt-ico-r">🔥</div><div><div class="opt-m">20 ~ 30개</div><div class="opt-s">목표 50개 / 일</div></div><div class="opt-ck">✓</div></div>
+      <div class="opt" onclick="pickLv(this,80)"><div class="opt-ico opt-ico-r">⚡</div><div><div class="opt-m">40개 이상</div><div class="opt-s">목표 80개 / 일</div></div><div class="opt-ck">✓</div></div>
+    </div>
+  </div>
+  <div class="ob-foot"><button class="cta cta-r" id="btn-ob1" onclick="go('pg-ob2')" disabled>다음</button></div>
+</div>
+
+<!-- OB2 -->
+<div class="screen" id="pg-ob2">
+  <div class="ob-prog"><div class="ob-ps done"></div><div class="ob-ps cur"></div><div class="ob-ps"></div></div>
+  <button class="ob-back" onclick="go('pg-ob1')">← 이전</button>
+  <div class="ob-body">
+    <div><div class="ob-tag">Step 2 / 3</div><div class="ob-h">하루에 몇 군데<br>정리할 수 있어요?</div><div class="ob-s">책상 위 하나도 충분해요.</div></div>
+    <div class="sl-box">
+      <div class="sl-hd"><span class="sl-lbl">하루 목표 구역</span><span class="sl-num" id="cl-v">2<span class="sl-u">구역</span></span></div>
+      <input type="range" min="1" max="6" value="2" step="1" oninput="onClSl(this.value)">
+      <div class="sl-desc" id="cl-desc">책상 + 싱크대. 부담 없는 시작이에요.</div>
+    </div>
+    <div class="opt-list">
+      <div class="opt sel-g" id="co-yes" onclick="pickCS('yes')"><div class="opt-ico opt-ico-g">🔔</div><div><div class="opt-m">푸시업 알림과 같이</div><div class="opt-s">2-in-1 묶음 알림</div></div><div class="opt-ck">✓</div></div>
+      <div class="opt" id="co-sep" onclick="pickCS('sep')"><div class="opt-ico opt-ico-g">🕐</div><div><div class="opt-m">청소 알림은 따로</div><div class="opt-s">별도 시간대 설정</div></div><div class="opt-ck">✓</div></div>
+    </div>
+  </div>
+  <div class="ob-foot"><button class="cta cta-g" onclick="go('pg-ob3')">다음</button></div>
+</div>
+
+<!-- OB3 -->
+<div class="screen" id="pg-ob3">
+  <div class="ob-prog"><div class="ob-ps done"></div><div class="ob-ps done"></div><div class="ob-ps cur"></div></div>
+  <button class="ob-back" onclick="go('pg-ob2')">← 이전</button>
+  <div class="ob-body">
+    <div><div class="ob-tag">Step 3 / 3</div><div class="ob-h">언제 알림 받을까요?</div><div class="ob-s">나중에 바꿀 수 있어요.</div></div>
+    <div class="chip-grid">
+      <button class="chip" id="ch-a" onclick="tChip('a')">☀️ 오전 9시</button>
+      <button class="chip on" id="ch-b" onclick="tChip('b')">☕ 오전 10시</button>
+      <button class="chip on" id="ch-c" onclick="tChip('c')">🕑 오후 2시</button>
+      <button class="chip" id="ch-d" onclick="tChip('d')">🕓 오후 4시</button>
+      <button class="chip on" id="ch-e" onclick="tChip('e')">🌙 오후 6:30</button>
+      <button class="chip" id="ch-f" onclick="tChip('f')">🌙 오후 9시</button>
+    </div>
+    <div class="sum-box">
+      <div class="sum-row"><span class="sum-k">💪 푸시업 목표</span><span class="sum-v" id="sv-p">50개</span></div>
+      <div class="sum-row"><span class="sum-k">🧹 청소 목표</span><span class="sum-v" id="sv-c">2구역</span></div>
+      <div class="sum-row"><span class="sum-k">🔔 알림 횟수</span><span class="sum-v" id="sv-n">3회 / 일</span></div>
+    </div>
+  </div>
+  <div class="ob-foot"><button class="cta cta-a" onclick="finishOb()">완료 — 시작하기! 🎉</button></div>
+</div>
+
+<!-- MAIN APP -->
+<div class="screen" id="pg-app">
+  <div class="nav">
+    <span class="logo">DopaLoop</span>
+    <span class="nav-date" id="today-dt"></span>
+  </div>
+
+  <div id="tab-home" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+    <div class="scroll">
+      <div class="card">
+        <div class="card-lbl">⚡ 도파민 게이지</div>
+        <div style="display:flex;align-items:baseline">
+          <span class="gauge-pct" id="g-pct">0%</span>
+          <span class="gauge-msg" id="g-msg"> 오늘 첫 루프를 시작해봐요</span>
+        </div>
+        <div class="track"><div class="fill-both" id="g-fill" style="width:0%"></div></div>
+        <div class="gauge-hint" id="g-hint"></div>
+      </div>
+      <div class="d3">
+        <div class="mc"><div class="mc-ico">💪</div><div class="mc-num" id="h-push">0</div><div class="mc-gl">/ <span id="h-pg">50</span>개 목표</div><div class="track" style="margin-top:7px"><div class="fill-r" id="h-pf" style="width:0%"></div></div></div>
+        <div class="mc"><div class="mc-ico">🧹</div><div class="mc-num" id="h-clean">0</div><div class="mc-gl">/ <span id="h-cg">2</span>구역 목표</div><div class="track" style="margin-top:7px"><div class="fill-g" id="h-cf" style="width:0%"></div></div></div>
+        <div class="mc"><div class="mc-ico">📖</div><div class="mc-num" id="h-eng">0</div><div class="mc-gl">/ <span id="h-eg">30</span>분 목표</div><div class="track" style="margin-top:7px"><div class="fill-b" id="h-ef" style="width:0%"></div></div></div>
+      </div>
+      <button class="rec-btn" onclick="setRecordDate(td);switchTab('record')">
+        <div style="display:flex;align-items:center;gap:11px"><div class="rec-badge">➕</div><div><div class="rec-title">지금 기록하기</div><div class="rec-sub">푸시업 + 정리 + 영어낭독 기록</div></div></div>
+        <span style="color:var(--tx3);font-size:22px">›</span>
+      </button>
+      <div class="str-row">
+        <div class="sc"><div class="sc-ico">🔥</div><div class="sc-v" id="s-push">0</div><div class="sc-l">푸시업 연속</div></div>
+        <div class="sc"><div class="sc-ico">✨</div><div class="sc-v" id="s-clean">0</div><div class="sc-l">청소 연속</div></div>
+        <div class="sc"><div class="sc-ico">🏆</div><div class="sc-v" id="s-combo">0</div><div class="sc-l">완성 연속</div></div>
+      </div>
+      <div class="sec-lbl">오늘 기록</div>
+      <div id="log-list"><div class="empty">아직 기록이 없어요 😊<br>첫 루프를 시작해봐요!</div></div>
+    </div>
+  </div>
+
+  <div id="tab-record" style="flex:1;display:none;flex-direction:column;overflow:hidden">
+    <div class="rs-hd"><div class="rs-t">기록하기</div><div class="rs-s" id="record-date-label">오늘의 루프를 기록해요</div></div>
+    <div class="scroll">
+      <div class="rs-sec">
+        <div class="rs-sh">💪 <span>푸시업 — 몇 개?</span></div>
+        <div class="p-grid">
+          <button class="p-btn" onclick="pickP(this,5)">5</button>
+          <button class="p-btn" onclick="pickP(this,10)">10</button>
+          <button class="p-btn" onclick="pickP(this,15)">15</button>
+          <button class="p-btn" onclick="pickP(this,20)">20</button>
+          <button class="p-btn" onclick="pickP(this,25)">25</button>
+          <button class="p-btn" onclick="pickP(this,30)">30</button>
+          <button class="p-btn" onclick="pickP(this,50)">50</button>
+          <button class="p-btn" id="cp-btn" onclick="pickCust()">직접</button>
+        </div>
+        <div id="cp-wrap" style="display:none;margin-top:9px">
+          <input type="number" id="cp-in" min="1" max="999" placeholder="직접 입력" oninput="onCustP()"
+            style="width:100%;padding:11px 13px;border-radius:var(--rad2);border:0.5px solid var(--bd2);background:var(--bg2);font-family:inherit;font-size:15px;color:var(--tx)">
+        </div>
+        <div class="sub-lbl" id="p-sel-txt">선택 안 함</div>
+      </div>
+      <div class="rs-sec">
+        <div class="rs-sh">🧹 <span>어느 구역 정리했나요?</span></div>
+        <div class="z-grid">
+          <button class="z-btn" onclick="tZ(this,'책상')">🪑 책상</button>
+          <button class="z-btn" onclick="tZ(this,'싱크대')">💧 싱크대</button>
+          <button class="z-btn" onclick="tZ(this,'침대 주변')">🛏️ 침대 주변</button>
+          <button class="z-btn" onclick="tZ(this,'화장실')">🚿 화장실</button>
+          <button class="z-btn" onclick="tZ(this,'거실')">🛋️ 거실</button>
+          <button class="z-btn" onclick="tZ(this,'현관')">🚪 현관</button>
+        </div>
+        <div class="sub-lbl" id="z-sel-txt">선택 안 함</div>
+      </div>
+      <div class="rs-sec">
+        <div class="rs-sh">📖 <span>영어낭독 — 몇 분?</span></div>
+        <div class="e-grid">
+          <button class="p-btn e-btn" onclick="pickE(this,10)">10</button>
+          <button class="p-btn e-btn" onclick="pickE(this,20)">20</button>
+          <button class="p-btn e-btn" onclick="pickE(this,30)">30</button>
+          <button class="p-btn e-btn" id="ce-btn" onclick="pickCustE()">직접</button>
+        </div>
+        <div id="ce-wrap" style="display:none;margin-top:9px">
+          <input type="number" id="ce-in" min="1" max="300" placeholder="직접 입력" oninput="onCustE()"
+            style="width:100%;padding:11px 13px;border-radius:var(--rad2);border:0.5px solid var(--bd2);background:var(--bg2);font-family:inherit;font-size:15px;color:var(--tx)">
+        </div>
+        <input class="note-input" id="e-note" type="text" maxlength="60" placeholder="읽은 내용 메모 (선택)">
+        <div class="sub-lbl" id="e-sel-txt">선택 안 함</div>
+      </div>
+      <button class="cta cta-r" id="sub-btn" onclick="submitRec()" disabled>기록 완료</button>
+      <button style="width:100%;padding:13px;border:none;background:none;font-family:inherit;font-size:14px;color:var(--tx2);cursor:pointer" onclick="switchTab('home')">취소</button>
+    </div>
+  </div>
+
+  <div id="tab-stats" style="flex:1;display:none;flex-direction:column;overflow:hidden">
+    <div class="scroll">
+      <div class="cal-card">
+        <div class="cal-head">
+          <div class="cal-title" id="cal-title">월간 캘린더</div>
+          <div class="cal-nav"><button onclick="moveMonth(-1)" aria-label="이전 달">‹</button><button onclick="moveMonth(1)" aria-label="다음 달">›</button></div>
+        </div>
+        <div class="cal-week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div class="month-summary" id="month-summary"></div>
+      <div class="cal-card day-detail" id="day-detail">
+        <div class="empty">날짜를 선택하면 기록이 보여요.</div>
+      </div>
+      <div class="cal-card">
+        <div class="cal-head">
+          <div>
+            <div class="cal-title" id="profit-title">수익/손실 달력</div>
+            <div class="profit-note">이익은 빨강, 손실은 파랑</div>
+          </div>
+          <div class="profit-note" id="profit-total">월 합계 0원</div>
+        </div>
+        <div class="cal-week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+        <div class="profit-grid" id="profit-grid"></div>
+      </div>
+      <div class="cal-card profit-editor" id="profit-editor">
+        <div class="detail-title" id="profit-editor-title">수익/손실 기록</div>
+        <input id="profit-amount" type="number" inputmode="numeric" placeholder="금액 입력: 이익 50000, 손실 -30000">
+        <textarea id="profit-memo" rows="2" maxlength="80" placeholder="간단한 메모를 2줄 정도 입력하세요"></textarea>
+        <div class="profit-actions">
+          <button class="save" onclick="saveProfitRecord()">저장</button>
+          <button onclick="clearProfitRecord()">비우기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-reminder" style="flex:1;display:none;flex-direction:column;overflow:hidden">
+    <div class="scroll">
+      <div style="font-size:13px;color:var(--tx2)">알림이 오면 푸시업 + 정리 + 영어낭독 루프를 알려드려요 💪🧹📖</div>
+      <div class="card">
+        <div class="card-lbl">실제 알림</div>
+        <div class="push-status" id="push-status">알림 권한을 켜면 앱이 닫혀 있어도 설정 시간에 알려드려요.</div>
+        <div class="push-actions">
+          <button class="nf-act pri" id="push-enable-btn" onclick="enablePush()">알림 켜기</button>
+          <button class="nf-act" id="push-test-btn" onclick="sendTestPush()" disabled>테스트</button>
+        </div>
+      </div>
+      <div>
+        <div class="sec-lbl" style="margin-bottom:8px">알림 미리보기 (탭해서 다음 문구)</div>
+        <div class="nf-card" onclick="nextNotif()">
+          <div class="nf-hd"><span class="nf-app">🔔 DopaLoop</span><span class="nf-time">지금</span></div>
+          <div class="nf-title" id="nf-title">2분이면 충분해요</div>
+          <div class="nf-body" id="nf-body">책상 위 하나만 치우고, 푸시업 10개, 영어낭독 10분. 루프 시작!</div>
+          <div class="nf-acts"><button class="nf-act">10분 뒤</button><button class="nf-act pri" onclick="event.stopPropagation();switchTab('record')">바로 기록</button></div>
+        </div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;text-align:center">탭하면 다음 문구 (10종 로테이션)</div>
+      </div>
+      <div class="sec-lbl">알림 시간</div>
+      <div id="rm-list" style="display:flex;flex-direction:column;gap:7px"></div>
+      <button class="add-rm" onclick="addRm()">➕ 알림 추가</button>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--tx);margin-bottom:12px">목표 달성 시 침묵</div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:14px;color:var(--tx)">달성 후 알림 끄기</div><div style="font-size:12px;color:var(--tx2);margin-top:2px">완료하면 추가 알림 없음</div></div>
+          <button class="tgl on" onclick="this.classList.toggle('on');this.classList.toggle('off')" aria-label="침묵 토글"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="done-wrap" id="done-wrap">
+    <div class="done-emo" id="done-emo">💪</div>
+    <div class="done-t" id="done-t">루프 완료!</div>
+    <div class="done-s" id="done-s">도파민 충전 완료</div>
+    <div class="done-stats">
+      <div class="ds"><div class="ds-n" id="dn-p">-</div><div class="ds-l">푸시업</div></div>
+      <div class="ds" id="dn-cw" style="display:none"><div class="ds-n" id="dn-c">-</div><div class="ds-l">구역 정리</div></div>
+      <div class="ds" id="dn-ew" style="display:none"><div class="ds-n" id="dn-e">-</div><div class="ds-l">영어분</div></div>
+      <div class="ds"><div class="ds-n" id="dn-g">0%</div><div class="ds-l">게이지</div></div>
+    </div>
+    <button class="done-close" onclick="closeDone()">홈으로</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tb on" id="tbtn-home" onclick="switchTab('home')"><span class="ico">🏠</span><span>홈</span></button>
+    <button class="tb" id="tbtn-record" onclick="switchTab('record')"><span class="ico">➕</span><span>기록</span></button>
+    <button class="tb" id="tbtn-stats" onclick="switchTab('stats')"><span class="ico">🗓️</span><span>캘린더</span></button>
+    <button class="tb" id="tbtn-reminder" onclick="switchTab('reminder')"><span class="ico">🔔</span><span>알림</span></button>
+  </div>
+</div>
+
+</div>
+<script>
+// PWA 설치
+let deferredPrompt;
+const installBanner=document.getElementById('install-banner');
+const installBtn=document.getElementById('install-btn');
+const installClose=document.getElementById('install-close');
+const installTitle=document.getElementById('install-title');
+const installHint=document.getElementById('install-hint');
+const ua=navigator.userAgent||'';
+const isIOS=/iphone|ipad|ipod/i.test(ua);
+const isAndroid=/android/i.test(ua);
+const isKakao=/kakaotalk/i.test(ua);
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+const isSecureForPwa=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+function installDismissed(){try{return localStorage.getItem('dopaloop-install-dismissed')==='1'}catch{return false}}
+function setInstallCopy(mode){
+  if(mode==='prompt'){installTitle.textContent='DopaLoop 앱을 설치할 수 있어요';installHint.textContent='설치하면 홈 화면에서 바로 실행돼요.';installBtn.textContent='설치';return}
+  if(mode==='kakao'){installTitle.textContent='카톡에서는 바로 설치가 어려워요';installHint.textContent='외부 브라우저로 열면 설치할 수 있어요.';installBtn.textContent='브라우저 열기';return}
+  if(mode==='ios'){installTitle.textContent='Safari에서 홈 화면에 추가하세요';installHint.textContent='공유 버튼 > 홈 화면에 추가를 누르세요.';installBtn.textContent='방법 보기';return}
+  if(mode==='not-secure'){installTitle.textContent='HTTPS 주소에서 열어야 설치돼요';installHint.textContent='GitHub Pages 주소로 접속해 주세요.';installBtn.textContent='확인';return}
+  installTitle.textContent='브라우저 메뉴에서 앱 설치';installHint.textContent='Chrome 또는 Samsung Internet 메뉴에서 설치하세요.';installBtn.textContent='방법 보기';
+}
+function showInstallBanner(mode){
+  if(!installBanner||isStandalone||installDismissed())return;
+  setInstallCopy(mode);
+  installBanner.style.display='flex';
+}
+function hideInstallBanner(){
+  if(installBanner)installBanner.style.display='none';
+}
+function openExternalBrowser(){
+  if(isAndroid&&/^https?:$/.test(location.protocol)){
+    const url=new URL(location.href);
+    const scheme=url.protocol.replace(':','');
+    const fallback=encodeURIComponent(location.href);
+    location.href=`intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+    return;
+  }
+  alert('카톡 오른쪽 위 메뉴에서 Safari 또는 외부 브라우저로 열어 주세요. 그 다음 공유 버튼에서 홈 화면에 추가하면 됩니다.');
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  showInstallBanner('prompt');
+});
+installBtn?.addEventListener('click',async()=>{
+  if(deferredPrompt){
+  deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+  deferredPrompt=null;
+    hideInstallBanner();
+    return;
+  }
+  if(isKakao){openExternalBrowser();return}
+  if(isIOS){alert('Safari에서 공유 버튼을 누른 뒤 "홈 화면에 추가"를 선택하세요.');return}
+  if(!isSecureForPwa){alert('PWA 설치는 HTTPS 주소에서만 가능합니다. GitHub Pages 주소로 접속해 주세요.');return}
+  alert('브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 선택하세요.');
+});
+installClose?.addEventListener('click',()=>{
+  try{localStorage.setItem('dopaloop-install-dismissed','1')}catch{}
+  hideInstallBanner();
+});
+window.addEventListener('appinstalled',hideInstallBanner);
+setTimeout(()=>{
+  if(deferredPrompt)return;
+  if(!isSecureForPwa)showInstallBanner('not-secure');
+  else if(isKakao)showInstallBanner('kakao');
+  else if(isIOS)showInstallBanner('ios');
+  else showInstallBanner('browser');
+},1200);
+
+// Service Worker
+if('serviceWorker' in navigator&&isSecureForPwa){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>{
+      console.error('Service worker registration failed:',err);
+    });
+  });
+}
+
+const NOTIFS=[
+  {t:'2분이면 충분해요',b:'책상 위 하나만 치우고, 푸시업 10개, 영어낭독 10분. 루프 시작!'},
+  {t:'지금 딱이에요',b:'몸, 공간, 영어를 짧게 리셋해요. 바로 해볼까요?'},
+  {t:'스트릭 지킬 시간',b:'오늘 루프 아직이에요. 푸시업 + 정리 + 영어 한 번만요!'},
+  {t:'작은 것 하나만',b:'싱크대 닦고 푸시업 15개, 영어 10분. 끝나면 기분 달라져요.'},
+  {t:'도파민이 부족해요',b:'주변 정리 + 푸시업 + 영어낭독으로 빠르게 충전해봐요.'},
+  {t:'루프 한 번 더',b:'이미 한 번 했잖아요. 한 번 더 하면 콤보 스트릭!'},
+  {t:'일어나서 10개',b:'지금 하던 것 잠깐 멈추고, 푸시업 10개 + 책상 정리 + 영어 소리내기.'},
+  {t:'몸과 공간, 영어까지',b:'정리하고 바로 푸시업. 마지막은 영어낭독으로 마무리해요.'},
+  {t:'오늘 마지막 기회',b:'목표까지 조금 남았어요. 지금 기록하면 캘린더가 채워져요!'},
+  {t:'습관이 쌓이는 중',b:'매일 이 알림을 보는 당신, 이미 루프하고 있어요.'}
+];
+let ni=0;
+const CLD=['','책상 위만. 딱 1분이에요.','책상 + 싱크대. 부담 없는 시작이에요.','3곳. 집중하면 5분이면 돼요.','4곳. 슬슬 습관이 잡히는 양이에요.','5곳. 꽤 부지런한 편이에요!','6곳 전부. 청소왕 도전이에요!'];
+const KEY='dopaloop-v1';
+const PUSH_API='https://pespqxjpwplltiginbjq.supabase.co/functions/v1/dopaloop-reminder-worker';
+const VAPID_PUBLIC_KEY='BOaE3ADFNZlpSGxbpb0BkdEhAENaQQwGqaN5YzbjA5eaCh2A9xpuNr_RDsz6Zfga0RJ-GjC9_5X8cX9XO5jZnjc';
+const PUSH_CLIENT_KEY='dopaloop-push-client-id';
+const DEFAULT_REMINDERS=[
+  {time:'09:00',label:'아침 루틴',on:true},
+  {time:'10:30',label:'오전 루틴',on:true},
+  {time:'14:00',label:'오후 루틴',on:true},
+  {time:'18:30',label:'저녁 루틴',on:true},
+  {time:'21:00',label:'마감 루틴',on:true}
+];
+const DAYS_KO=['일','월','화','수','목','금','토'];
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
+function save(){localStorage.setItem(KEY,JSON.stringify(D))}
+function initialState(){return{pushGoal:50,cleanGoal:2,englishGoal:30,onboarded:false,todayPush:0,todayClean:0,todayEnglish:0,strPush:0,strClean:0,strCombo:0,logs:[],allPush:[],allClean:[],daily:{},reminders:DEFAULT_REMINDERS.map(r=>({...r})),lastDate:''}}
+function dateKey(d=new Date()){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function parseKey(key){const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d)}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function escapeHTML(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function emptyDay(){return{push:0,clean:0,englishMinutes:0,englishNote:'',profitAmount:null,profitMemo:'',logs:[]}}
+
+let D=load()||initialState();
+const td=dateKey();
+let activeDate=td,selectedDate=td,selectedProfitDate=td,calMonth=new Date(parseKey(td).getFullYear(),parseKey(td).getMonth(),1);
+let selP=0,selZ=new Set(),selE=0;
+
+function normalizeDay(day){day.push=Number(day.push)||0;day.clean=Number(day.clean)||0;day.englishMinutes=Number(day.englishMinutes)||0;day.englishNote=day.englishNote||'';const pa=Number(day.profitAmount);day.profitAmount=day.profitAmount===null||day.profitAmount===undefined||day.profitAmount===''||Number.isNaN(pa)?null:pa;day.profitMemo=day.profitMemo||'';if(!Array.isArray(day.logs))day.logs=[];return day}
+function dayData(key){if(!D.daily)D.daily={};if(!D.daily[key])D.daily[key]=emptyDay();return normalizeDay(D.daily[key])}
+function copyLegacyToDay(key){const hasLegacy=(D.todayPush||D.todayClean||D.todayEnglish||(D.logs&&D.logs.length));if(!key||!hasLegacy)return;const d=dayData(key);if(d.push||d.clean||d.englishMinutes||d.logs.length)return;d.push=Number(D.todayPush)||0;d.clean=Number(D.todayClean)||0;d.englishMinutes=Number(D.todayEnglish)||0;d.logs=Array.isArray(D.logs)?D.logs:[]}
+function syncTodayFields(){const d=dayData(td);D.todayPush=d.push;D.todayClean=d.clean;D.todayEnglish=d.englishMinutes;D.logs=d.logs}
+function ensureReminderDefaults(){if(!Array.isArray(D.reminders))D.reminders=[];const has=new Set(D.reminders.map(r=>r.time));let changed=false;DEFAULT_REMINDERS.forEach(r=>{if(!has.has(r.time)){D.reminders.push({...r});changed=true}});if(changed)save()}
+function ensureData(){D={...initialState(),...D};D.daily=D.daily||{};D.allPush=D.allPush||[];D.allClean=D.allClean||[];D.englishGoal=Number(D.englishGoal)||30;ensureReminderDefaults();if(D.lastDate&&D.lastDate!==td)copyLegacyToDay(D.lastDate);else copyLegacyToDay(td);dayData(td);D.lastDate=td;syncTodayFields();recalcStreaks(false);save()}
+ensureData();
+
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on')}
+function pickLv(el,g){document.querySelectorAll('#lv-opts .opt').forEach(o=>o.classList.remove('sel-r'));el.classList.add('sel-r');D.pushGoal=g;document.getElementById('btn-ob1').disabled=false;document.getElementById('sv-p').textContent=g+'개'}
+function onClSl(v){v=parseInt(v);D.cleanGoal=v;document.getElementById('cl-v').innerHTML=v+'<span class="sl-u">구역</span>';document.getElementById('cl-desc').textContent=CLD[v];document.getElementById('sv-c').textContent=v+'구역'}
+function pickCS(s){['yes','sep'].forEach(k=>document.getElementById('co-'+k).classList.remove('sel-g'));document.getElementById('co-'+s).classList.add('sel-g')}
+function tChip(k){const el=document.getElementById('ch-'+k);el.classList.toggle('on');const c=document.querySelectorAll('.chip.on').length;document.getElementById('sv-n').textContent=c+'회 / 일'}
+function setTodayText(){const d=parseKey(td);document.getElementById('today-dt').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS_KO[d.getDay()]}요일`}
+function finishOb(){D.onboarded=true;save();setTodayText();renderRM();renderStats();updateHome();go('pg-app')}
+function switchTab(n){['home','record','stats','reminder'].forEach(k=>{document.getElementById('tab-'+k).style.display=k===n?'flex':'none';const t=document.getElementById('tbtn-'+k);if(t)t.classList.toggle('on',k===n)});if(n==='record')updateRecordDateLabel();if(n==='stats')renderStats();if(n==='reminder')renderRM()}
+function dayScore(key){const d=dayData(key);const pp=Math.min(100,d.push/D.pushGoal*100),cp=Math.min(100,d.clean/D.cleanGoal*100),ep=Math.min(100,d.englishMinutes/D.englishGoal*100);return Math.round((pp+cp+ep)/3)}
+function isFullDay(key){const d=dayData(key);return d.push>=D.pushGoal&&d.clean>=D.cleanGoal&&d.englishMinutes>=D.englishGoal}
+function markerClass(v,g){return v>=g?'done':v>0?'part':''}
+
+function updateHome(){syncTodayFields();const d=dayData(td),pp=Math.min(100,d.push/D.pushGoal*100),cp=Math.min(100,d.clean/D.cleanGoal*100),ep=Math.min(100,d.englishMinutes/D.englishGoal*100),g=dayScore(td);document.getElementById('h-push').textContent=d.push;document.getElementById('h-clean').textContent=d.clean;document.getElementById('h-eng').textContent=d.englishMinutes;document.getElementById('h-pg').textContent=D.pushGoal;document.getElementById('h-cg').textContent=D.cleanGoal;document.getElementById('h-eg').textContent=D.englishGoal;document.getElementById('h-pf').style.width=Math.round(pp)+'%';document.getElementById('h-cf').style.width=Math.round(cp)+'%';document.getElementById('h-ef').style.width=Math.round(ep)+'%';document.getElementById('g-pct').textContent=g+'%';document.getElementById('g-fill').style.width=g+'%';document.getElementById('s-push').textContent=D.strPush;document.getElementById('s-clean').textContent=D.strClean;document.getElementById('s-combo').textContent=D.strCombo;const msgs=['오늘 첫 루프를 시작해봐요','슬슬 궤도에 오르고 있어요!','절반 넘었어요, 계속해요!','거의 다 왔어요!','오늘 목표 달성! 🎉'];document.getElementById('g-msg').textContent=' '+msgs[g>=100?4:g>=75?3:g>=50?2:g>=20?1:0];const h=[];if(D.pushGoal-d.push>0)h.push('💪 '+(D.pushGoal-d.push)+'개 남음');if(D.cleanGoal-d.clean>0)h.push('🧹 '+(D.cleanGoal-d.clean)+'구역 남음');if(D.englishGoal-d.englishMinutes>0)h.push('📖 '+(D.englishGoal-d.englishMinutes)+'분 남음');document.getElementById('g-hint').textContent=h.join(' · ');renderLog()}
+function logText(l){if(l.type==='push')return'푸시업 '+l.value+'개';if(l.type==='clean')return(l.zones||[]).join(', ')+' 정리';if(l.type==='english')return'영어낭독 '+l.minutes+'분'+(l.note?' · '+escapeHTML(l.note):'');let tx='';if(l.push)tx+='푸시업 '+l.push+'개';if(l.zones&&l.zones.length)tx+=(tx?' · ':'')+l.zones.join(', ')+' 정리';return tx||'기록'}
+function logColor(l){if(l.type==='english')return'#2F7DD3';const oldCombo=l.push&&l.zones&&l.zones.length;if(oldCombo)return'#BA7517';if(l.type==='push'||l.push)return'#D85A30';return'#1D9E75'}
+function renderLog(){const el=document.getElementById('log-list'),logs=dayData(td).logs;if(!logs.length){el.innerHTML='<div class="empty">아직 기록이 없어요 😊<br>첫 루프를 시작해봐요!</div>';return}el.innerHTML=logs.slice().reverse().map(l=>`<div class="log-item"><div style="display:flex;align-items:center"><div class="log-dot" style="background:${logColor(l)}"></div><span class="log-t">${logText(l)}</span></div><span class="log-time">${l.time||''}</span></div>`).join('')}
+
+function pickP(btn,n){selP=n;document.querySelectorAll('.p-btn:not(.e-btn)').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');document.getElementById('cp-wrap').style.display='none';document.getElementById('p-sel-txt').textContent=n+'개 선택됨';chkSub()}
+function pickCust(){document.getElementById('cp-wrap').style.display='block';document.querySelectorAll('.p-btn:not(.e-btn)').forEach(b=>b.classList.remove('sel'));document.getElementById('cp-btn').classList.add('sel')}
+function onCustP(){const v=parseInt(document.getElementById('cp-in').value)||0;selP=v;document.getElementById('p-sel-txt').textContent=v>0?v+'개 선택됨':'선택 안 함';chkSub()}
+function tZ(btn,z){if(selZ.has(z)){selZ.delete(z);btn.classList.remove('sel')}else{selZ.add(z);btn.classList.add('sel')}const a=[...selZ];document.getElementById('z-sel-txt').textContent=a.length?a.join(', '):'선택 안 함';chkSub()}
+function pickE(btn,n){selE=n;document.querySelectorAll('.e-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');document.getElementById('ce-wrap').style.display='none';document.getElementById('e-sel-txt').textContent=n+'분 선택됨';chkSub()}
+function pickCustE(){document.getElementById('ce-wrap').style.display='block';document.querySelectorAll('.e-btn').forEach(b=>b.classList.remove('sel'));document.getElementById('ce-btn').classList.add('sel')}
+function onCustE(){const v=parseInt(document.getElementById('ce-in').value)||0;selE=v;document.getElementById('e-sel-txt').textContent=v>0?v+'분 선택됨':'선택 안 함';chkSub()}
+function chkSub(){const ok=selP>0||selZ.size>0||selE>0;const b=document.getElementById('sub-btn');b.disabled=!ok;b.textContent=ok?'기록 완료 — 도파민 충전!':'기록 완료'}
+function setRecordDate(key){activeDate=key||td;updateRecordDateLabel()}
+function updateRecordDateLabel(){const el=document.getElementById('record-date-label');if(!el)return;const d=parseKey(activeDate);el.textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS_KO[d.getDay()]}요일 기록`}
+
+function submitRec(){const now=new Date(),ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),d=dayData(activeDate),note=document.getElementById('e-note').value.trim();let kinds=0;if(selP>0){d.push+=selP;d.logs.push({type:'push',value:selP,time:ts});D.allPush.push(selP);kinds++}if(selZ.size>0){const zones=[...selZ];d.clean+=zones.length;d.logs.push({type:'clean',zones,time:ts});D.allClean.push(...zones);kinds++}if(selE>0){d.englishMinutes+=selE;if(note)d.englishNote=note;d.logs.push({type:'english',minutes:selE,note,time:ts});kinds++}if(activeDate===td)syncTodayFields();recalcStreaks(false);save();const score=dayScore(activeDate);document.getElementById('done-emo').textContent=kinds>1?'🌟':selE?'📖':selP?'💪':'🧹';document.getElementById('done-t').textContent=kinds>1?'루프 기록 완료!':selE?'영어낭독 완료!':selP?'푸시업 완료!':'청소 완료!';document.getElementById('done-s').textContent=activeDate===td?'오늘 기록이 캘린더에 반영됐어요.':'선택한 날짜에 기록했어요.';document.getElementById('dn-p').textContent=selP||'-';document.getElementById('dn-g').textContent=score+'%';const cw=document.getElementById('dn-cw'),ew=document.getElementById('dn-ew');if(selZ.size>0){cw.style.display='block';document.getElementById('dn-c').textContent=selZ.size}else cw.style.display='none';if(selE>0){ew.style.display='block';document.getElementById('dn-e').textContent=selE}else ew.style.display='none';document.getElementById('done-wrap').classList.add('on');resetR();updateHome();renderStats()}
+function closeDone(){document.getElementById('done-wrap').classList.remove('on');switchTab(activeDate===td?'home':'stats')}
+function resetR(){selP=0;selE=0;selZ.clear();document.querySelectorAll('.p-btn').forEach(b=>b.classList.remove('sel'));document.querySelectorAll('.z-btn').forEach(b=>b.classList.remove('sel'));document.getElementById('p-sel-txt').textContent='선택 안 함';document.getElementById('z-sel-txt').textContent='선택 안 함';document.getElementById('e-sel-txt').textContent='선택 안 함';document.getElementById('sub-btn').disabled=true;document.getElementById('sub-btn').textContent='기록 완료';document.getElementById('cp-wrap').style.display='none';document.getElementById('ce-wrap').style.display='none';['cp-in','ce-in','e-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''})}
+
+function countStreak(test){let c=0,d=parseKey(td);while(true){const key=dateKey(d);if(!test(key))break;c++;d=addDays(d,-1)}return c}
+function recalcStreaks(doSave=true){D.strPush=countStreak(k=>dayData(k).push>=D.pushGoal);D.strClean=countStreak(k=>dayData(k).clean>=D.cleanGoal);D.strCombo=countStreak(k=>isFullDay(k));if(doSave)save()}
+function renderBC(){}
+function renderHM(){}
+function renderStats(){renderCalendar();renderDayDetail();renderProfitCalendar();renderProfitEditor()}
+function moveMonth(delta){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+delta,1);const monthKey=dateKey(calMonth).slice(0,7);if(selectedDate.slice(0,7)!==monthKey)selectedDate=dateKey(calMonth);if(selectedProfitDate.slice(0,7)!==monthKey)selectedProfitDate=dateKey(calMonth);renderStats()}
+function selectCalDate(key){selectedDate=key;renderStats()}
+function monthStats(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),days=new Date(y,m+1,0).getDate();let push=0,clean=0,eng=0,full=0,best=0,run=0;for(let i=1;i<=days;i++){const key=dateKey(new Date(y,m,i)),d=dayData(key),ok=isFullDay(key);push+=d.push;clean+=d.clean;eng+=d.englishMinutes;if(ok){full++;run++;best=Math.max(best,run)}else run=0}return{push,clean,eng,full,best}}
+function summaryCard(label,value){return`<div class="s4"><div class="s4-l">${label}</div><div class="s4-v">${value}</div></div>`}
+function renderCalendar(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),start=addDays(first,-first.getDay());document.getElementById('cal-title').textContent=`${y}년 ${m+1}월`;const cells=[];for(let i=0;i<42;i++){const d=addDays(start,i),key=dateKey(d),day=dayData(key),out=d.getMonth()!==m,sel=key===selectedDate,today=key===td,full=isFullDay(key);cells.push(`<button class="cal-day ${out?'out':''} ${sel?'sel':''} ${today?'today':''} ${full?'full':''}" onclick="selectCalDate('${key}')"><div class="cal-num">${d.getDate()}</div><div class="cal-marks"><span class="m p ${markerClass(day.push,D.pushGoal)}"></span><span class="m c ${markerClass(day.clean,D.cleanGoal)}"></span><span class="m e ${markerClass(day.englishMinutes,D.englishGoal)}"></span></div></button>`)}document.getElementById('cal-grid').innerHTML=cells.join('');const s=monthStats();document.getElementById('month-summary').innerHTML=summaryCard('월 푸시업',s.push+'개')+summaryCard('월 정리',s.clean+'구역')+summaryCard('월 영어낭독',s.eng+'분')+summaryCard('완성일 / 최고',s.full+'일 / '+s.best+'일')}
+function renderDayDetail(){const d=dayData(selectedDate),dt=parseKey(selectedDate),logs=d.logs.length?d.logs.slice().reverse().map(l=>`<div class="log-item"><div style="display:flex;align-items:center"><div class="log-dot" style="background:${logColor(l)}"></div><span class="log-t">${logText(l)}</span></div><span class="log-time">${l.time||''}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요.<br>이 날짜에 루프를 추가해볼까요?</div>';document.getElementById('day-detail').innerHTML=`<div class="detail-title">${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS_KO[dt.getDay()]}요일</div><div class="detail-row"><span class="detail-k">💪 푸시업</span><span class="detail-v">${d.push} / ${D.pushGoal}개</span></div><div class="detail-row"><span class="detail-k">🧹 정리</span><span class="detail-v">${d.clean} / ${D.cleanGoal}구역</span></div><div class="detail-row"><span class="detail-k">📖 영어낭독</span><span class="detail-v">${d.englishMinutes} / ${D.englishGoal}분</span></div>${d.englishNote?`<div class="detail-row"><span class="detail-k">메모</span><span class="detail-v">${escapeHTML(d.englishNote)}</span></div>`:''}<div class="detail-actions"><button onclick="setRecordDate('${selectedDate}');switchTab('record')">푸시업</button><button onclick="setRecordDate('${selectedDate}');switchTab('record')">정리</button><button onclick="setRecordDate('${selectedDate}');switchTab('record')">영어</button></div><div>${logs}</div>`}
+function profitClass(amount){return amount>0?'gain':amount<0?'loss':''}
+function formatProfit(amount){if(amount===null||amount===undefined||amount==='')return'';const n=Number(amount);if(Number.isNaN(n))return'';const sign=n>0?'+':n<0?'-':'';return sign+Math.abs(n).toLocaleString('ko-KR')+'원'}
+function monthProfitTotal(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),days=new Date(y,m+1,0).getDate();let total=0;for(let i=1;i<=days;i++){const v=dayData(dateKey(new Date(y,m,i))).profitAmount;if(v!==null)total+=v}return total}
+function selectProfitDate(key){selectedProfitDate=key;const d=parseKey(key);if(d.getMonth()!==calMonth.getMonth()||d.getFullYear()!==calMonth.getFullYear())calMonth=new Date(d.getFullYear(),d.getMonth(),1);renderStats();setTimeout(()=>document.getElementById('profit-amount')?.focus(),0)}
+function renderProfitCalendar(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),start=addDays(first,-first.getDay());document.getElementById('profit-title').textContent=`${y}년 ${m+1}월 수익/손실`;const total=monthProfitTotal();document.getElementById('profit-total').textContent='월 합계 '+formatProfit(total || 0);document.getElementById('profit-total').style.color=total>0?'var(--r)':total<0?'#2F7DD3':'var(--tx2)';const cells=[];for(let i=0;i<42;i++){const d=addDays(start,i),key=dateKey(d),day=dayData(key),out=d.getMonth()!==m,sel=key===selectedProfitDate,today=key===td,cls=profitClass(day.profitAmount),amt=formatProfit(day.profitAmount),memo=escapeHTML(day.profitMemo);cells.push(`<button class="profit-day ${out?'out':''} ${sel?'sel':''} ${today?'today':''} ${cls}" onclick="selectProfitDate('${key}')"><div class="profit-top"><span class="profit-num">${d.getDate()}</span></div>${amt?`<div class="profit-amt ${cls}">${amt}</div>`:'<div class="profit-amt">&nbsp;</div>'}${memo?`<div class="profit-memo">${memo}</div>`:'<div class="profit-memo">&nbsp;</div>'}</button>`)}document.getElementById('profit-grid').innerHTML=cells.join('')}
+function renderProfitEditor(){const d=dayData(selectedProfitDate),dt=parseKey(selectedProfitDate);document.getElementById('profit-editor-title').textContent=`${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS_KO[dt.getDay()]}요일 수익/손실`;document.getElementById('profit-amount').value=d.profitAmount===null?'':d.profitAmount;document.getElementById('profit-memo').value=d.profitMemo||''}
+function saveProfitRecord(){const amountEl=document.getElementById('profit-amount'),memoEl=document.getElementById('profit-memo'),raw=amountEl.value.trim(),memo=memoEl.value.trim().slice(0,80),d=dayData(selectedProfitDate);if(!raw&&memo){alert('메모만 저장하려면 금액을 0으로 입력해 주세요.');return}const amount=raw===''?null:Number(raw);if(raw!==''&&Number.isNaN(amount)){alert('금액은 숫자로 입력해 주세요. 손실은 -30000처럼 입력합니다.');return}d.profitAmount=amount;d.profitMemo=memo;save();renderStats()}
+function clearProfitRecord(){const d=dayData(selectedProfitDate);d.profitAmount=null;d.profitMemo='';save();renderStats()}
+
+function renderRM(){document.getElementById('rm-list').innerHTML=D.reminders.map((r,i)=>`<div class="rm-item"><div style="display:flex;align-items:center;gap:11px"><span style="font-size:20px">🔔</span><div><div class="rm-time">${r.time}</div><div class="rm-lbl">${r.label}</div></div></div><button class="tgl ${r.on?'on':'off'}" onclick="tRm(${i})" aria-label="토글"></button></div>`).join('');updatePushUI()}
+function tRm(i){D.reminders[i].on=!D.reminders[i].on;save();renderRM();syncPushSettings()}
+function addRm(){const t=prompt('알림 시간 (예: 12:30)');if(!t)return;if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t)){alert('시간은 09:00 처럼 24시간 형식으로 입력해 주세요.');return}D.reminders.push({time:t,label:'새 알림',on:true});save();renderRM();syncPushSettings()}
+function nextNotif(){ni=(ni+1)%NOTIFS.length;document.getElementById('nf-title').textContent=NOTIFS[ni].t;document.getElementById('nf-body').textContent=NOTIFS[ni].b}
+
+function pushSupported(){return 'Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window&&isSecureForPwa}
+function getPushClientId(){try{let id=localStorage.getItem(PUSH_CLIENT_KEY);if(!id){id=crypto.randomUUID?crypto.randomUUID():'dl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);localStorage.setItem(PUSH_CLIENT_KEY,id)}return id}catch{return 'dl-'+Date.now().toString(36)}}
+function pushTimezone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Seoul'}catch{return 'Asia/Seoul'}}
+function pushReminders(){return D.reminders.map(r=>({time:r.time,label:r.label,enabled:r.on!==false,on:r.on!==false}))}
+function urlBase64ToUint8Array(v){const p='='.repeat((4-v.length%4)%4),b=(v+p).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(b);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+function updatePushUI(){const st=document.getElementById('push-status'),en=document.getElementById('push-enable-btn'),te=document.getElementById('push-test-btn');if(!st||!en||!te)return;if(!pushSupported()){st.textContent='이 브라우저는 웹 푸시를 지원하지 않아요. Chrome, Edge, Safari의 설치된 앱에서 사용해 주세요.';en.disabled=true;te.disabled=true;return}if(Notification.permission==='granted'){st.textContent='알림 켜짐. 설정된 시간에 서버가 하루 5번까지 푸시 알림을 보냅니다.';en.textContent='다시 동기화';en.disabled=false;te.disabled=false;return}if(Notification.permission==='denied'){st.textContent='알림이 차단되어 있어요. 브라우저/휴대폰 설정에서 DopaLoop 알림을 허용해 주세요.';en.textContent='차단됨';en.disabled=true;te.disabled=true;return}st.textContent='알림 권한을 켜면 앱이 닫혀 있어도 설정 시간에 알려드려요.';en.textContent='알림 켜기';en.disabled=false;te.disabled=true}
+async function pushPost(action,extra={}){const res=await fetch(PUSH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,clientId:getPushClientId(),timezone:pushTimezone(),reminders:pushReminders(),userAgent:navigator.userAgent,...extra})});const data=await res.json().catch(()=>({ok:false,error:'bad_response'}));if(!res.ok||data.ok===false)throw new Error(data.error||'push_request_failed');return data}
+async function enablePush(){try{if(!pushSupported()){alert('이 브라우저에서는 웹 푸시 알림을 사용할 수 없어요. 설치된 Chrome, Edge, Safari 앱에서 다시 시도해 주세요.');return}const perm=await Notification.requestPermission();if(perm!=='granted'){updatePushUI();return}const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});await pushPost('subscribe',{subscription:sub.toJSON(),label:navigator.platform||'DopaLoop'});updatePushUI();alert('알림 설정이 완료됐어요. 테스트 버튼으로 바로 확인할 수 있습니다.')}catch(e){console.error(e);alert('알림 설정 중 문제가 생겼어요. 앱을 새로고침한 뒤 다시 시도해 주세요.')}}
+async function syncPushSettings(){try{if(!pushSupported()||Notification.permission!=='granted')return;const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return;await pushPost('subscribe',{subscription:sub.toJSON(),label:navigator.platform||'DopaLoop'});updatePushUI()}catch(e){console.error('Push sync failed:',e)}}
+async function sendTestPush(){try{if(!pushSupported()){alert('이 브라우저에서는 테스트 알림을 보낼 수 없어요.');return}if(Notification.permission!=='granted'){await enablePush();if(Notification.permission!=='granted')return}await syncPushSettings();await pushPost('test');alert('테스트 알림을 보냈어요. 잠시 후 기기 알림을 확인해 주세요.')}catch(e){console.error(e);alert('테스트 알림 전송에 실패했어요. 알림 권한과 인터넷 연결을 확인해 주세요.')}}
+
+if(D.onboarded){setTodayText();renderRM();renderStats();updateHome();go('pg-app')}
+</script>
+</body>
+</html>
